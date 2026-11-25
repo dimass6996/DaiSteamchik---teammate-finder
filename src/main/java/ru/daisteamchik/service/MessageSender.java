@@ -5,6 +5,7 @@ import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import ru.daisteamchik.model.User;
 import ru.daisteamchik.repository.UserRepository;
 
@@ -14,12 +15,17 @@ import java.util.Map;
 public class MessageSender {
 
     private final TelegramLongPollingBot bot;
-    private final UserRepository userRepository = new UserRepository();
+    private final UserRepository userRepository;
     private final Map<Long, Long> pendingReplies = new HashMap<>();
     private final Map<Long, Long> replyDrafts = new HashMap<>();
 
     public MessageSender(TelegramLongPollingBot bot) {
+        this(bot, new UserRepository());
+    }
+
+    public MessageSender(TelegramLongPollingBot bot, UserRepository userRepository) {
         this.bot = bot;
+        this.userRepository = userRepository;
     }
 
     public boolean send(long senderId,long userId, String text) {
@@ -55,7 +61,7 @@ public class MessageSender {
         User sender = userRepository.getUserFromBd(senderId);
 
         try {
-            bot.execute(message);
+            sendMessage(message);
             if (allowReply) {
                 pendingReplies.put(userId, senderId);
             }
@@ -63,7 +69,7 @@ public class MessageSender {
                 SendMessage fallback = new SendMessage();
                 fallback.setChatId(userId);
                 fallback.setText("Анкета отправителя:\n" + sender);
-                bot.execute(fallback);
+                sendMessage(fallback);
             }
             return true;
         } catch (TelegramApiException e) {
@@ -72,9 +78,20 @@ public class MessageSender {
         }
     }
 
+    void sendMessage(SendMessage message) throws TelegramApiException {
+        bot.execute(message);
+    }
+
     public boolean sendProfile(long chatId, User user) {
+        return sendProfile(chatId, user, null);
+    }
+
+    public boolean sendProfile(long chatId, User user, InlineKeyboardMarkup keyboard) {
         SendPhoto photo = new SendPhoto();
         photo.setChatId(chatId);
+        if (keyboard != null) {
+            photo.setReplyMarkup(keyboard);
+        }
         if (user.getSteamUrl() != null && !user.getSteamUrl().isBlank()) {
             photo.setCaption("Steam: " + user.getSteamUrl());
         }

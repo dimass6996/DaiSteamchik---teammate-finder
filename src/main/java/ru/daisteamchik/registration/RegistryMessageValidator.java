@@ -8,6 +8,10 @@ import java.util.regex.Pattern;
 
 public class RegistryMessageValidator {
 
+    public static final String AVAILABLE_GAMES_HINT =
+            "Доступные игры: Dota 2, CS 2, Rust, Apex Legends, Valorant, PUBG, Overwatch 2, " +
+            "League of Legends, Deadlock, Minecraft, Rainbow Six Siege.";
+
     private static final Pattern NAME_PATTERN =
             Pattern.compile("^[a-zA-Zа-яА-ЯёЁ0-9 _-]+$");
 
@@ -144,7 +148,7 @@ public class RegistryMessageValidator {
             }
             hasAtLeastOne = true;
             if (!ALLOWED_GAMES.contains(game)) {
-                return "Неизвестная игра: «" + part.trim() + "». Доступные игры: Dota 2, CS 2, Rust, Apex Legends, Valorant, PUBG, Overwatch 2, League of Legends, Deadlock.";
+                return "Неизвестная игра: «" + part.trim() + "». " + AVAILABLE_GAMES_HINT;
             }
         }
 

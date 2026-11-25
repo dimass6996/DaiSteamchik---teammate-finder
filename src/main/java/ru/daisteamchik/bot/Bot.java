@@ -70,6 +70,9 @@ public class Bot extends TelegramLongPollingBot {
                 keyboard = answer.getKeyboard();
                 if (command instanceof ProfileCommand) {
                     profilePicture = ((ProfileCommand) command).getUser(userId);
+                    if (profilePicture != null) {
+                        response = null;
+                    }
                 }
             } else {
                 response = "Неизвестная команда. Используй /help";
@@ -102,10 +105,13 @@ public class Bot extends TelegramLongPollingBot {
             }
         }
 
-        if (profilePicture != null && !profileSender.sendProfile(chatId, profilePicture)) {
+        if (profilePicture != null && !profileSender.sendProfile(chatId, profilePicture, keyboard)) {
             SendMessage fallback = new SendMessage();
             fallback.setChatId(chatId);
             fallback.setText(profilePicture.toString());
+            if (keyboard != null) {
+                fallback.setReplyMarkup(keyboard);
+            }
             try {
                 execute(fallback);
             } catch (Exception e) {

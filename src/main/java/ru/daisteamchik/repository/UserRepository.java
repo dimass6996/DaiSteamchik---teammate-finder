@@ -2,6 +2,7 @@ package ru.daisteamchik.repository;
 
 import ru.daisteamchik.model.User;
 
+import java.nio.file.Path;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,9 +10,14 @@ import java.util.List;
 import java.util.Map;
 
 public class UserRepository {
-    private static final String URL = "jdbc:sqlite:daisteamchik.db";
+    private final String url;
 
     public UserRepository() {
+        this(Path.of("daisteamchik.db"));
+    }
+
+    public UserRepository(Path databaseFile) {
+        url = "jdbc:sqlite:" + databaseFile;
         initDatabase();
     }
 
@@ -25,7 +31,7 @@ public class UserRepository {
                 "games TEXT NOT NULL" +
                 ");";
 
-        try (Connection conn = DriverManager.getConnection(URL);
+        try (Connection conn = DriverManager.getConnection(url);
              Statement stmt = conn.createStatement()) {
             stmt.execute(sql);
         } catch (SQLException e) {
@@ -41,7 +47,7 @@ public class UserRepository {
                 "name=excluded.name, steam_url=excluded.steam_url, " +
                 "prime_time=excluded.prime_time, role=excluded.role, games=excluded.games;";
 
-        try (Connection conn = DriverManager.getConnection(URL);
+        try (Connection conn = DriverManager.getConnection(url);
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setLong(1, user.getUserId());
@@ -60,7 +66,7 @@ public class UserRepository {
     public User getUserFromBd(Long userId){
         String sql = "SELECT user_id, name, steam_url, prime_time, role, games FROM users WHERE user_id = ?";
 
-        try (Connection conn = DriverManager.getConnection(URL);
+        try (Connection conn = DriverManager.getConnection(url);
              PreparedStatement pstmt = conn.prepareStatement(sql)){
             pstmt.setLong(1, userId);
 
@@ -89,7 +95,7 @@ public class UserRepository {
 
         List<User> users = new ArrayList<>();
 
-        try (Connection conn = DriverManager.getConnection(URL);
+        try (Connection conn = DriverManager.getConnection(url);
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, limit);
@@ -119,7 +125,7 @@ public class UserRepository {
         Map<Long, User> users = new HashMap<>();
         String sql = "SELECT * FROM users";
 
-        try (Connection conn = DriverManager.getConnection(URL);
+        try (Connection conn = DriverManager.getConnection(url);
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
 

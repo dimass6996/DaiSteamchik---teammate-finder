@@ -105,7 +105,7 @@ public class RegistrationHandler {
                 }
                 session.setRole(text);
                 stateManager.setState(userId, BotState.REG_WAITING_GAMES);
-                return "В какие игры ты играешь?";
+                return "В какие игры ты играешь?\n" + RegistryMessageValidator.AVAILABLE_GAMES_HINT;
             }
 
             case REG_WAITING_GAMES: {

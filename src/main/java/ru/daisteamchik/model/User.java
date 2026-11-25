@@ -81,7 +81,10 @@ public class User {
         } catch (TelegramApiException e) {
             // Карточка всё равно создаётся с инициалом вместо аватара.
         }
+        return renderProfilePicture(avatar);
+    }
 
+    InputFile renderProfilePicture(BufferedImage avatar) throws IOException {
         BufferedImage card = new BufferedImage(1000, 600, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = card.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

@@ -11,16 +11,24 @@ import java.util.List;
 import java.util.Map;
 
 public class SearchHandler {
+    private static final String CONTACT_PROMPT = "Напиши свой Telegram-контакт в формате @username.";
+
     private final MessageSender messageSender;
     private final StateManager stateManager;
-    private final UserRepository userRepository = new UserRepository();
+    private final UserRepository userRepository;
     private final Map<Long, List<User>> sessions = new HashMap<>();
     private final Map<Long, Integer> positions = new HashMap<>();
     private final Map<Long, Long> selectedUsers = new HashMap<>();
+    private final Map<Long, String> messageDrafts = new HashMap<>();
 
     public SearchHandler(StateManager stateManager, MessageSender messageSender) {
+        this(stateManager, messageSender, new UserRepository());
+    }
+
+    SearchHandler(StateManager stateManager, MessageSender messageSender, UserRepository userRepository) {
         this.stateManager = stateManager;
         this.messageSender = messageSender;
+        this.userRepository = userRepository;
     }
 
     public boolean isSearching(long userId) {
@@ -29,6 +37,9 @@ public class SearchHandler {
 
     public String start(long userId) {
         if (isSearching(userId)) {
+            if (messageDrafts.containsKey(userId)) {
+                return CONTACT_PROMPT;
+            }
             return "Ты уже ищешь тиммейта. Ответь 1, чтобы написать, 2 — пропустить, 0 — закончить.";
         }
 
@@ -54,12 +65,21 @@ public class SearchHandler {
 
         Long recipientId = selectedUsers.get(userId);
         if (recipientId != null) {
-            boolean sent = messageSender.send(userId, recipientId, text);
-            if (sent) {
-                finish(userId);
-                return "Сообщение отправлено вместе с твоей анкетой.";
+            String draft = messageDrafts.get(userId);
+            if (draft == null) {
+                messageDrafts.put(userId, text);
+                return CONTACT_PROMPT;
             }
+            String contact = text.trim();
+            if (!contact.matches("@[A-Za-z0-9_]{1,32}")) {
+                return CONTACT_PROMPT;
+            }
+            boolean sent = messageSender.send(userId, recipientId, draft + "\n\nTelegram: " + contact);
+            messageDrafts.remove(userId);
             selectedUsers.remove(userId);
+            if (sent) {
+                return "Сообщение и Telegram-контакт отправлены.\n\n2 — следующий профиль, 0 — закончить.";
+            }
             return "Не удалось отправить сообщение. Возможно, получатель ещё не начал чат с ботом. " +
                     "Ты остался на этой анкете: 1 — попробовать снова, 2 — следующий профиль, 0 — закончить.";
         }
@@ -67,7 +87,7 @@ public class SearchHandler {
         switch (text.trim()) {
             case "1":
                 selectedUsers.put(userId, users.get(positions.get(userId)).getUserId());
-                return "Напиши сообщение — я отправлю его вместе с твоей анкетой.";
+                return "Напиши сообщение. Затем я попрошу твой Telegram-контакт.";
             case "2":
                 int next = positions.get(userId) + 1;
                 if (next >= users.size()) {
@@ -97,6 +117,7 @@ public class SearchHandler {
         sessions.remove(userId);
         positions.remove(userId);
         selectedUsers.remove(userId);
+        messageDrafts.remove(userId);
         stateManager.setState(userId, BotState.NONE);
     }
 
