@@ -13,6 +13,8 @@ import ru.daisteamchik.handler.RegistrationHandler;
 import ru.daisteamchik.handler.SearchHandler;
 import ru.daisteamchik.model.User;
 import ru.daisteamchik.service.MessageSender;
+import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
+import java.time.Clock;
 
 import java.util.Arrays;
 
@@ -47,6 +49,47 @@ public class Bot extends TelegramLongPollingBot {
 
     @Override
     public void onUpdateReceived(Update update) {
+        if (update.hasCallbackQuery()) {
+            var callback = update.getCallbackQuery();
+
+            if ("ACTIVE_SEARCH".equals(callback.getData())) {
+                long userId = callback.getFrom().getId();
+
+                ProfileCommand profileCommand =
+                        (ProfileCommand) commandRegistry.getCommand("/profile");
+
+                try {
+                    User user = profileCommand.activateSearch(
+                            userId,
+                            Clock.systemUTC()
+                    );
+
+                    AnswerCallbackQuery answer = new AnswerCallbackQuery();
+                    answer.setCallbackQueryId(callback.getId());
+
+                    if (user == null) {
+                        answer.setText("Сначала зарегистрируй анкету.");
+                        execute(answer);
+                        return;
+                    }
+
+                    answer.setText("🔥 Ты активен в поиске ещё 2 часа!");
+                    execute(answer);
+
+                    SendMessage message = new SendMessage();
+                    message.setChatId(callback.getMessage().getChatId().toString());
+                    message.setText("Теперь Вы в активном поиске!");
+
+                    execute(message);
+
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+
+            return;
+        }
+
         if (!update.hasMessage() || !update.getMessage().hasText()) {
             return;
         }

@@ -6,6 +6,8 @@ import ru.daisteamchik.service.BotState;
 import ru.daisteamchik.service.MessageSender;
 import ru.daisteamchik.service.StateManager;
 
+import java.time.Clock;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +15,7 @@ import java.util.Map;
 public class SearchHandler {
     private static final String CONTACT_PROMPT = "Напиши свой Telegram-контакт в формате @username.";
 
+    private final Clock clock;
     private final MessageSender messageSender;
     private final StateManager stateManager;
     private final UserRepository userRepository;
@@ -22,13 +25,37 @@ public class SearchHandler {
     private final Map<Long, String> messageDrafts = new HashMap<>();
 
     public SearchHandler(StateManager stateManager, MessageSender messageSender) {
-        this(stateManager, messageSender, new UserRepository());
+        this(stateManager, messageSender, new UserRepository(), Clock.systemUTC());
     }
 
-    SearchHandler(StateManager stateManager, MessageSender messageSender, UserRepository userRepository) {
+    SearchHandler(
+            StateManager stateManager,
+            MessageSender messageSender,
+            UserRepository userRepository
+    ) {
+        this(stateManager, messageSender, userRepository, Clock.systemUTC());
+    }
+
+    SearchHandler(
+            StateManager stateManager,
+            MessageSender messageSender,
+            UserRepository userRepository,
+            Clock clock
+    ) {
         this.stateManager = stateManager;
         this.messageSender = messageSender;
         this.userRepository = userRepository;
+        this.clock = clock;
+    }
+
+    static List<User> sortUsersByActiveSearch(List<User> users, Clock clock) {
+        return users.stream()
+                .sorted(
+                        Comparator.comparing(
+                                (User user) -> user.isActiveSearch(clock)
+                        ).reversed()
+                )
+                .toList();
     }
 
     public boolean isSearching(long userId) {
@@ -43,9 +70,12 @@ public class SearchHandler {
             return "Ты уже ищешь тиммейта. Ответь 1, чтобы написать, 2 — пропустить, 0 — закончить.";
         }
 
-        List<User> users = userRepository.getUsersFromBd(7).stream()
-                .filter(user -> user.getUserId() != userId)
-                .toList();
+        List<User> users = sortUsersByActiveSearch(
+                userRepository.getUsersFromBd(7).stream()
+                        .filter(user -> user.getUserId() != userId)
+                        .toList(),
+                clock
+        );
         if (users.isEmpty()) {
             return "Пока нет других анкет для поиска.";
         }

@@ -45,6 +45,22 @@ class ProfileCommandTest {
 
         assertTrue(response.getMessage().contains("Имя: <b>Игрок</b>"));
         assertTrue(response.getMessage().contains("Игры: <i>dota 2</i>"));
-        assertNull(response.getKeyboard());
+        assertNotNull(response.getKeyboard());
+        assertEquals(
+                "🔥 В активном поиске",
+                response.getKeyboard()
+                        .getKeyboard()
+                        .get(0)
+                        .get(0)
+                        .getText()
+        );
+        assertEquals(
+                "ACTIVE_SEARCH",
+                response.getKeyboard()
+                        .getKeyboard()
+                        .get(0)
+                        .get(0)
+                        .getCallbackData()
+        );
     }
 }

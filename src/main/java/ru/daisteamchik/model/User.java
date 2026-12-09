@@ -19,9 +19,12 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Objects;
+import java.time.Clock;
+import java.time.Instant;
 
 public class User {
 
+    private Instant activeSearchUntil;
     private final long userId;
     private String name;
     private String steamUrl;
@@ -49,13 +52,32 @@ public class User {
         );
     }
 
-    public String toProfileCard() {
-        return "👤 <b>Анкета игрока</b>\n\n" +
+    public Instant getActiveSearchUntil() {
+        return activeSearchUntil;
+    }
+
+    public void setActiveSearchUntil(Instant activeSearchUntil) {
+        this.activeSearchUntil = activeSearchUntil;
+    }
+
+    public boolean isActiveSearch(Clock clock) {
+        return activeSearchUntil != null
+                && clock.instant().isBefore(activeSearchUntil);
+    }
+
+    public String toProfileCard(Clock clock) {
+        String fire = isActiveSearch(clock) ? " 🔥" : "";
+
+        return "👤 <b>Анкета игрока</b>" + fire + "\n\n" +
                 "Имя: <b>" + this.name + "</b>\n" +
                 "Steam: " + this.steamUrl + "\n" +
                 "Прайм-тайм: <b>" + this.primeTime + "</b>\n" +
                 "Роль: <b>" + this.role + "</b>\n" +
                 "Игры: <i>" + this.games + "</i>";
+    }
+    //оставил для обртаной совместмости тк как выше toProfileCard теперь немного другой (добавил clock)
+    public String toProfileCard() {
+        return toProfileCard(Clock.systemUTC());
     }
 
     public static User fromSession(long userId, RegistrationSession session) {
@@ -111,8 +133,10 @@ public class User {
         }
         g.setClip(oldClip);
 
+        //добавил огонечек в генерацию картинки профиоя
+        String fire = isActiveSearch(Clock.systemUTC()) ? " 🔥" : "";
         String[] labels = {"Имя", "Игры", "Роль", "Прайм-тайм"};
-        String[] values = {name, games, role, primeTime};
+        String[] values = {name + fire, games, role, primeTime};
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 25));
         FontMetrics metrics = g.getFontMetrics();
         int y = 176;
@@ -207,7 +231,9 @@ public class User {
     }
     @Override
     public String toString() {
-        return "Имя: " + name + "\n" +
+        String fire = isActiveSearch(Clock.systemUTC()) ? " 🔥" : "";
+
+        return "Имя: " + name + fire + "\n" +
                 "Steam: " + steamUrl + "\n" +
                 "Прайм-тайм: " + primeTime + "\n" +
                 "Роль: " + role + "\n" +
