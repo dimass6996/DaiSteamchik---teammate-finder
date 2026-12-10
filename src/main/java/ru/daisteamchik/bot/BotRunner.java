@@ -24,14 +24,15 @@ public class BotRunner {
             registry.register(new AuthorCommand());
             registry.register(new StartCommand());
             registry.register(new RegistryCommand(registrationHandler));
-            registry.register(new BackCommand(registrationHandler));
-            registry.register(new CancelCommand(registrationHandler));
             registry.register(new ProfileCommand());
             bot = new Bot(config.getBotOptions(), config.getBotToken(), config.getBotUsername(), registry,registrationHandler);
             MessageSender sender = bot.getMessageSender();
             SearchHandler searchHandler = new SearchHandler(stateManager, sender);
             bot.setSearchHandler(searchHandler);
+            registry.register(new BackCommand(registrationHandler, searchHandler));
+            registry.register(new CancelCommand(registrationHandler, searchHandler));
             registry.register(new SearchCommand(searchHandler));
+            registry.register(new InboxCommand());
             TelegramBotsApi botsApi = new TelegramBotsApi(DefaultBotSession.class);
             botsApi.registerBot(bot);
             System.out.println("Бот запущен: " + config.getBotUsername());

@@ -5,6 +5,7 @@ import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
 import ru.daisteamchik.command.Command;
 import ru.daisteamchik.command.CommandRegistry;
 import ru.daisteamchik.command.CommandResponse;
@@ -51,6 +52,61 @@ public class Bot extends TelegramLongPollingBot {
     public void onUpdateReceived(Update update) {
         if (update.hasCallbackQuery()) {
             var callback = update.getCallbackQuery();
+
+            if (callback.getData().startsWith("SEARCH:")) {
+                long userId = callback.getFrom().getId();
+                String result = searchHandler == null ? "Поиск недоступен."
+                        : searchHandler.handleAction(userId, callback.getData().substring("SEARCH:".length()));
+                try {
+                    AnswerCallbackQuery answer = new AnswerCallbackQuery();
+                    answer.setCallbackQueryId(callback.getId());
+                    answer.setText(result);
+                    execute(answer);
+                    SendMessage message = new SendMessage();
+                    message.setChatId(callback.getMessage().getChatId().toString());
+                    message.setText(result);
+                    if (searchHandler != null && searchHandler.isWaitingForSearchAction(userId)) {
+                        message.setReplyMarkup(createSearchKeyboard());
+                    }
+                    execute(message);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+                return;
+            }
+
+            if (callback.getData().startsWith("INVITATION_REPLY:")
+                    || callback.getData().startsWith("INVITATION_DECLINE:")) {
+                long userId = callback.getFrom().getId();
+                String[] parts = callback.getData().split(":", 2);
+                long invitationId = Long.parseLong(parts[1]);
+                String result = callback.getData().startsWith("INVITATION_REPLY:")
+                        ? profileSender.beginInvitationReply(userId, invitationId)
+                        : profileSender.declineInvitation(userId, invitationId);
+                try {
+                    AnswerCallbackQuery answer = new AnswerCallbackQuery();
+                    answer.setCallbackQueryId(callback.getId());
+                    answer.setText(result);
+                    execute(answer);
+                    if (callback.getData().startsWith("INVITATION_REPLY:")) {
+                        SendMessage prompt = new SendMessage();
+                        prompt.setChatId(callback.getMessage().getChatId().toString());
+                        prompt.setText(result);
+                        execute(prompt);
+                    } else {
+                        Command inbox = commandRegistry.getCommand("/inbox");
+                        CommandResponse next = inbox.execute(userId, new String[0]);
+                        SendMessage nextMessage = new SendMessage();
+                        nextMessage.setChatId(callback.getMessage().getChatId().toString());
+                        nextMessage.setText(next.getMessage());
+                        nextMessage.setReplyMarkup(next.getKeyboard());
+                        execute(nextMessage);
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+                return;
+            }
 
             if ("ACTIVE_SEARCH".equals(callback.getData())) {
                 long userId = callback.getFrom().getId();
@@ -141,6 +197,10 @@ public class Bot extends TelegramLongPollingBot {
                 message.setParseMode("HTML");
                 message.setReplyMarkup(keyboard);
             }
+            if (keyboard == null && searchHandler != null
+                    && searchHandler.isWaitingForSearchAction(userId)) {
+                message.setReplyMarkup(createSearchKeyboard());
+            }
             try {
                 execute(message);
             } catch (Exception e) {
@@ -161,5 +221,20 @@ public class Bot extends TelegramLongPollingBot {
                 e.printStackTrace();
             }
         }
+    }
+
+    private InlineKeyboardMarkup createSearchKeyboard() {
+        InlineKeyboardButton write = new InlineKeyboardButton();
+        write.setText("Написать");
+        write.setCallbackData("SEARCH:WRITE");
+        InlineKeyboardButton next = new InlineKeyboardButton();
+        next.setText("Пропустить");
+        next.setCallbackData("SEARCH:NEXT");
+        InlineKeyboardButton stop = new InlineKeyboardButton();
+        stop.setText("Завершить поиск");
+        stop.setCallbackData("SEARCH:STOP");
+        InlineKeyboardMarkup keyboard = new InlineKeyboardMarkup();
+        keyboard.setKeyboard(java.util.List.of(java.util.List.of(write, next), java.util.List.of(stop)));
+        return keyboard;
     }
 }

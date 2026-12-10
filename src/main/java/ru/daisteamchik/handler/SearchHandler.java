@@ -62,6 +62,24 @@ public class SearchHandler {
         return sessions.containsKey(userId);
     }
 
+    public boolean isWaitingForSearchAction(long userId) {
+        return isSearching(userId)
+                && stateManager.getState(userId) == BotState.SEARCH_WAITING_MESSAGE;
+    }
+
+    public String handleAction(long userId, String action) {
+        if (!isSearching(userId)) return "Поиск уже завершён.";
+        if ("STOP".equals(action)) return cancel(userId);
+        if (!isWaitingForSearchAction(userId)) return "Сначала заверши отправку сообщения.";
+        if ("WRITE".equals(action)) {
+            selectedUsers.put(userId, sessions.get(userId).get(positions.get(userId)).getUserId());
+            stateManager.setState(userId, BotState.SEARCH_WAITING_INVITATION_TEXT);
+            return "Напиши сообщение. Затем я попрошу твой Telegram-контакт.";
+        }
+        if ("NEXT".equals(action)) return showNext(userId);
+        return "Неизвестное действие.";
+    }
+
     public String start(long userId) {
         if (isSearching(userId)) {
             if (messageDrafts.containsKey(userId)) {
@@ -93,18 +111,27 @@ public class SearchHandler {
             return "Сначала введи /search.";
         }
 
+        BotState state = stateManager.getState(userId);
+        if (state == BotState.SEARCH_WAITING_INVITATION_TEXT) {
+            messageDrafts.put(userId, text);
+            stateManager.setState(userId, BotState.SEARCH_WAITING_CONTACT);
+            return CONTACT_PROMPT;
+        }
+        if (state == BotState.SEARCH_WAITING_CONTACT) return handleContact(userId, text);
+
         Long recipientId = selectedUsers.get(userId);
         if (recipientId != null) {
             String draft = messageDrafts.get(userId);
             if (draft == null) {
                 messageDrafts.put(userId, text);
+                stateManager.setState(userId, BotState.SEARCH_WAITING_CONTACT);
                 return CONTACT_PROMPT;
             }
             String contact = text.trim();
             if (!contact.matches("@[A-Za-z0-9_]{1,32}")) {
                 return CONTACT_PROMPT;
             }
-            boolean sent = messageSender.send(userId, recipientId, draft + "\n\nTelegram: " + contact);
+            boolean sent = messageSender.sendInvitation(userId, recipientId, draft, contact);
             messageDrafts.remove(userId);
             selectedUsers.remove(userId);
             if (sent) {
@@ -117,21 +144,40 @@ public class SearchHandler {
         switch (text.trim()) {
             case "1":
                 selectedUsers.put(userId, users.get(positions.get(userId)).getUserId());
+                stateManager.setState(userId, BotState.SEARCH_WAITING_INVITATION_TEXT);
                 return "Напиши сообщение. Затем я попрошу твой Telegram-контакт.";
             case "2":
-                int next = positions.get(userId) + 1;
-                if (next >= users.size()) {
-                    finish(userId);
-                    return "Анкеты закончились. Поиск завершён.";
-                }
-                positions.put(userId, next);
-                return showCurrent(userId);
+                return showNext(userId);
             case "0":
                 finish(userId);
                 return "Поиск завершён.";
             default:
                 return "Ответь 1, чтобы написать, 2 — пропустить, 0 — закончить.";
         }
+    }
+
+    private String handleContact(long userId, String text) {
+        String contact = text.trim();
+        if (!contact.matches("@[A-Za-z0-9_]{1,32}")) return CONTACT_PROMPT;
+        Long recipientId = selectedUsers.get(userId);
+        String draft = messageDrafts.get(userId);
+        boolean sent = messageSender.sendInvitation(userId, recipientId, draft, contact);
+        if (!sent) return "Не удалось отправить сообщение. Проверь, что получатель начал чат с ботом, и введи контакт ещё раз.";
+        messageDrafts.remove(userId);
+        selectedUsers.remove(userId);
+        stateManager.setState(userId, BotState.SEARCH_WAITING_MESSAGE);
+        return "Сообщение и Telegram-контакт отправлены. Выбери действие кнопкой.";
+    }
+
+    private String showNext(long userId) {
+        int next = positions.get(userId) + 1;
+        if (next >= sessions.get(userId).size()) {
+            finish(userId);
+            return "Анкеты закончились. Поиск завершён.";
+        }
+        positions.put(userId, next);
+        stateManager.setState(userId, BotState.SEARCH_WAITING_MESSAGE);
+        return showCurrent(userId);
     }
 
     private String showCurrent(long userId) {
@@ -157,6 +203,22 @@ public class SearchHandler {
     }
 
     public String back(long userId) {
-        return cancel(userId);
+        if (!isSearching(userId)) return "Сейчас некуда возвращаться!";
+        BotState state = stateManager.getState(userId);
+        if (state == BotState.SEARCH_WAITING_CONTACT) {
+            messageDrafts.remove(userId);
+            stateManager.setState(userId, BotState.SEARCH_WAITING_INVITATION_TEXT);
+            return "Вернулись к тексту приглашения. Напиши сообщение.";
+        }
+        if (state == BotState.SEARCH_WAITING_INVITATION_TEXT) {
+            selectedUsers.remove(userId);
+            stateManager.setState(userId, BotState.SEARCH_WAITING_MESSAGE);
+            return "Вернулись к анкете. Выбери действие кнопкой.";
+        }
+        int previous = positions.get(userId) - 1;
+        if (previous < 0) return "Это первая анкета.";
+        positions.put(userId, previous);
+        stateManager.setState(userId, BotState.SEARCH_WAITING_MESSAGE);
+        return showCurrent(userId);
     }
 }
