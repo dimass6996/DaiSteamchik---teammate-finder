@@ -16,6 +16,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import java.time.Instant;
+import ru.daisteamchik.command.SearchCommand;
+
+
+
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class SearchHandlerTest {
@@ -103,4 +109,96 @@ class SearchHandlerTest {
         assertEquals("Поиск завершён.", handler.handle(1L, "0"));
         assertFalse(handler.isSearching(1L));
     }
+
+
+    private SearchHandler createSearch(UserRepository users, Path directory) {
+        MessageSender sender = new MessageSender(
+                null,
+                users,
+                new InvitationRepository(directory.resolve("invitations.db"))
+        ) {
+            @Override
+            public boolean sendProfile(long chatId, User user) {
+                // Тогда SearchHandler вернёт анкету обычным текстом.
+                return false;
+            }
+        };
+
+        return new SearchHandler(new StateManager(), sender, users);
+    }
+
+
+    @Test
+    void findsPlayerByGame(@TempDir Path directory) {
+        UserRepository users = new UserRepository(directory.resolve("users.db"));
+
+        users.saveUser(new User(
+                1L, "Я", "steam", "вечер", "роль", "cs 2"
+        ));
+
+        users.saveUser(new User(
+                2L, "Друг", "steam", "вечер", "роль", "dota 2, кс2"
+        ));
+
+        users.saveUser(new User(
+                3L, "Другой", "steam", "вечер", "роль", "rust"
+        ));
+
+        SearchHandler search = createSearch(users, directory);
+
+        String result = search.start(1L, "CS 2");
+
+        assertTrue(result.contains("Анкета 1 из 1"));
+        assertTrue(result.contains("Друг"));
+    }
+
+    @Test
+    void showsActivePlayerFirst(@TempDir Path directory) {
+        UserRepository users = new UserRepository(directory.resolve("users.db"));
+
+        for (long id = 2; id <= 11; id++) {
+            users.saveUser(new User(
+                    id, "Игрок", "steam", "вечер", "роль", "cs 2"
+            ));
+        }
+
+        User active = new User(
+                99L, "Активный", "steam", "вечер", "роль", "кс2"
+        );
+        active.setActiveSearchUntil(Instant.now().plusSeconds(3600));
+
+        users.saveUser(active);
+
+        SearchHandler search = createSearch(users, directory);
+
+        String result = search.start(1L, "CS 2");
+
+        assertTrue(result.contains("Анкета 1 из 7"));
+        assertTrue(result.contains("Активный"));
+    }
+
+    @Test
+    void searchCommandUsesGameArgument(@TempDir Path directory) {
+        UserRepository users = new UserRepository(directory.resolve("users.db"));
+
+        users.saveUser(new User(
+                2L, "Друг", "steam", "вечер", "роль", "кс2"
+        ));
+
+        users.saveUser(new User(
+                3L, "Другой", "steam", "вечер", "роль", "dota 2"
+        ));
+
+        SearchHandler search = createSearch(users, directory);
+        SearchCommand command = new SearchCommand(search);
+
+        String result = command.execute(
+                1L,
+                new String[]{"CS", "2"}
+        ).getMessage();
+
+        assertTrue(result.contains("Анкета 1 из 1"));
+        assertTrue(result.contains("Друг"));
+    }
+
 }

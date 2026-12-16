@@ -12,6 +12,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import ru.daisteamchik.search.GameNameValidator;
+import java.util.ArrayList;
+import java.util.Collections;
+
 public class SearchHandler {
     private static final String CONTACT_PROMPT = "Напиши свой Telegram-контакт в формате @username.";
 
@@ -81,27 +85,60 @@ public class SearchHandler {
     }
 
     public String start(long userId) {
+        return start(userId, null);
+    }
+
+    public String start(long userId, String game) {
         if (isSearching(userId)) {
             if (messageDrafts.containsKey(userId)) {
                 return CONTACT_PROMPT;
             }
-            return "Ты уже ищешь тиммейта. Ответь 1, чтобы написать, 2 — пропустить, 0 — закончить.";
+
+            return "Ты уже ищешь тиммейта. " +
+                    "Ответь 1, чтобы написать, 2 — пропустить, 0 — закончить.";
         }
 
-        List<User> users = sortUsersByActiveSearch(
-                userRepository.getUsersFromBd(7).stream()
-                        .filter(user -> user.getUserId() != userId)
-                        .toList(),
-                clock
-        );
-        if (users.isEmpty()) {
+        if (game != null && GameNameValidator.normalize(game) == null) {
+            return "Неизвестная игра. Проверь её название.";
+        }
+
+        List<User> matchingUsers = new ArrayList<>();
+
+        for (User user : userRepository.loadAllUsers().values()) {
+            if (user.getUserId() == userId) {
+                continue;
+            }
+
+            if (game != null && !GameNameValidator.containsGame(user.getGames(), game)) {
+                continue;
+            }
+
+            matchingUsers.add(user);
+        }
+
+        if (matchingUsers.isEmpty()) {
+            if (game != null) {
+                return "Пока нет анкет для этой игры. Попробуй другую игру.";
+            }
+
             return "Пока нет других анкет для поиска.";
+        }
+
+        // Перемешиваем анкеты, затем ставим активных игроков первыми.
+        Collections.shuffle(matchingUsers);
+
+        List<User> users = sortUsersByActiveSearch(matchingUsers, clock);
+
+        // Ограничиваем количество после фильтрации и сортировки.
+        if (users.size() > 7) {
+            users = users.subList(0, 7);
         }
 
         sessions.put(userId, users);
         positions.put(userId, 0);
         selectedUsers.remove(userId);
         stateManager.setState(userId, BotState.SEARCH_WAITING_MESSAGE);
+
         return showCurrent(userId);
     }
 
