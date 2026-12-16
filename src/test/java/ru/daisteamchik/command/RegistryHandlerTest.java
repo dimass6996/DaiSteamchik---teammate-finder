@@ -32,9 +32,12 @@ public class RegistryHandlerTest {
         assertEquals("Возврат к вводу времени. В какое время ты обычно играешь?",registrationHandler.back(userId));
         registrationHandler.handle(userId,"22:00 - 23:00");
 
-        assertEquals("В какие игры ты играешь?", registrationHandler.handle(userId,"керри, саппорт"));
+        String availableGames = "Доступные игры: Dota 2, CS 2, Rust, Apex Legends, Valorant, PUBG, Overwatch 2, " +
+                "League of Legends, Deadlock, Minecraft, Rainbow Six Siege.";
+        assertEquals("В какие игры ты играешь?\n" + availableGames, registrationHandler.handle(userId, "керри, саппорт"));
         assertEquals("Возврат к вводу роли. Укажи свою роль:",registrationHandler.back(userId));
         registrationHandler.handle(userId,"керри, саппорт");
+        assertEquals("Неизвестная игра: «warcraft». " + availableGames, registrationHandler.handle(userId, "warcraft"));
 
 
 

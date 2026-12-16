@@ -1,0 +1,15 @@
+[Unit]
+Description=DaiSteamchik Telegram Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=daisteamchik
+WorkingDirectory=/opt/daisteamchik
+ExecStart=/usr/bin/java -jar /opt/daisteamchik/app.jar
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

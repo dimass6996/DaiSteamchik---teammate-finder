@@ -30,17 +30,14 @@ public class RegistrationHandler {
         this.users = userRepository.loadAllUsers();
     }
 
-    public boolean isRegistering(long userId) {
-        return sessions.containsKey(userId);
-    }
-
     public User getUser(long userId) {
         return users.get(userId);
     }
 
-    public Map<Long, User> getUsers() {
-        return Collections.unmodifiableMap(users);
+    public boolean isRegistering(long userId) {
+        return sessions.containsKey(userId);
     }
+
 
     // начинаем регистрацию
     public String start(long userId) {
@@ -108,7 +105,7 @@ public class RegistrationHandler {
                 }
                 session.setRole(text);
                 stateManager.setState(userId, BotState.REG_WAITING_GAMES);
-                return "В какие игры ты играешь?";
+                return "В какие игры ты играешь?\n" + RegistryMessageValidator.AVAILABLE_GAMES_HINT;
             }
 
             case REG_WAITING_GAMES: {
