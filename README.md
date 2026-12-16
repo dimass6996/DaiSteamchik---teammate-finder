@@ -79,12 +79,55 @@ HTML-отчёт о покрытии находится в `target/site/jacoco/in
 - **Особые возможности Telegram:** используются inline-кнопки для действий при поиске, активации поиска в профиле и ответа на приглашения, а также изображения анкет. Для демонстрации нужны зарегистрированные пользователи и запущенный бот.
 - **Git и CI:** история изменений ведётся в Git; конфигурация GitHub Actions запускает сборку и тесты при отправке изменений и создании или обновлении pull request.
 - **Unit-тесты:** используются JUnit 5 и JaCoCo для оценки покрытия. Отчёт создаётся командой `mvn clean verify`.
+- **Деплой:** бот работает на Ubuntu VPS. GitHub Actions собирает и разворачивает новую версию по кнопке.
 
 Решение о начислении баллов принимает преподаватель; для отдельных категорий требуются демонстрация или предварительное согласование.
 
 ## Планы
 
-Фильтрация по игре, взаимные лайки и мэтчинг, LFG-заявки и система репутации — идеи для развития проекта. Интеграция со Steam Web API и облачный деплой пока не реализованы. Ссылку на профиль Steam пользователь вводит самостоятельно.
+Фильтрация по игре, взаимные лайки и мэтчинг, LFG-заявки и система репутации — идеи для развития проекта. Интеграция со Steam Web API пока не реализована. Ссылку на профиль Steam пользователь вводит самостоятельно.
+
+## Деплой на Ubuntu VPS
+
+Бот работает как служба systemd; для запуска нужна Java 21. Сборка с зависимостями выполняется Maven Shade, а GitHub Actions по кнопке собирает и проверяет проект, отправляет JAR на сервер по SSH и перезапускает службу.
+
+### Первичная настройка сервера
+
+На Ubuntu установите Java и создайте отдельные учётные записи для бота и деплоя:
+
+```bash
+sudo apt update
+sudo apt install openjdk-21-jre-headless sudo
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin daisteamchik
+sudo useradd --create-home --shell /bin/bash daisteam-deploy
+sudo install -d -o daisteamchik -g daisteam-deploy -m 2770 /opt/daisteamchik
+```
+
+Установите `deploy/daisteamchik.service` в `/etc/systemd/system/`, затем выполните:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable daisteamchik
+```
+
+Создайте `/opt/daisteamchik/.env` с `TELEGRAM_BOT_TOKEN` и `TELEGRAM_BOT_USERNAME`, назначьте владельца `daisteamchik` и права `600`. Бот сохраняет базу в `/opt/daisteamchik/daisteamchik.db`; деплой заменяет только `app.jar`, оставляя `.env` и базу на месте.
+
+Для GitHub Actions создайте отдельную SSH-пару, добавьте публичный ключ в `/home/daisteam-deploy/.ssh/authorized_keys` (права `700` на каталог и `600` на файл). Разрешите пользователю `daisteam-deploy` выполнять только `sudo systemctl restart daisteamchik` без пароля через файл в `/etc/sudoers.d/`; проверьте его командой `visudo -c`.
+
+В секретах GitHub Actions задайте `VPS_HOST`, `VPS_PORT`, `VPS_USER` (`daisteam-deploy`), `VPS_SSH_PRIVATE_KEY` и `VPS_SSH_KNOWN_HOSTS`. Отпечаток SSH-ключа сервера перед добавлением следует сверить с данными хостинга.
+
+### Обновление
+
+1. Внести изменения в `main` через pull request и убедиться, что CI прошёл.
+2. Открыть **Actions → Deploy bot → Run workflow**, выбрать `main` и запустить workflow.
+3. Дождаться успешной сборки и проверить бота в Telegram.
+
+Для диагностики на VPS:
+
+```bash
+sudo systemctl status daisteamchik --no-pager
+sudo journalctl -u daisteamchik -n 50 --no-pager
+```
 
 ## Авторы
 
