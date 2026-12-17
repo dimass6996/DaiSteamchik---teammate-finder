@@ -10,7 +10,6 @@ import ru.daisteamchik.service.StateManager;
 import ru.daisteamchik.service.BotState;
 import ru.daisteamchik.command.BackCommand;
 import ru.daisteamchik.command.CancelCommand;
-import ru.daisteamchik.handler.RegistrationHandler;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -50,7 +49,7 @@ class SearchHandlerTest {
     @Test
     void backAndCancelCommandsEndSearch(@TempDir Path directory) {
         UserRepository users = new UserRepository(directory.resolve("commands-users.db"));
-        users.saveUser(new User(2L, "Игрок", "steam", "вечер", "роль", "игра"));
+        users.saveUser(new User(2L, "Игрок", "ru/daisteamchik/steam", "вечер", "роль", "игра"));
         users.saveUser(new User(3L, "Другой игрок", "steam2", "вечер", "роль", "игра"));
         MessageSender sender = new MessageSender(null, users,
                 new InvitationRepository(directory.resolve("commands-invitations.db"))) {
@@ -133,15 +132,15 @@ class SearchHandlerTest {
         UserRepository users = new UserRepository(directory.resolve("users.db"));
 
         users.saveUser(new User(
-                1L, "Я", "steam", "вечер", "роль", "cs 2"
+                1L, "Я", "ru/daisteamchik/steam", "вечер", "роль", "cs 2"
         ));
 
         users.saveUser(new User(
-                2L, "Друг", "steam", "вечер", "роль", "dota 2, кс2"
+                2L, "Друг", "ru/daisteamchik/steam", "вечер", "роль", "dota 2, кс2"
         ));
 
         users.saveUser(new User(
-                3L, "Другой", "steam", "вечер", "роль", "rust"
+                3L, "Другой", "ru/daisteamchik/steam", "вечер", "роль", "rust"
         ));
 
         SearchHandler search = createSearch(users, directory);
@@ -158,12 +157,12 @@ class SearchHandlerTest {
 
         for (long id = 2; id <= 11; id++) {
             users.saveUser(new User(
-                    id, "Игрок", "steam", "вечер", "роль", "cs 2"
+                    id, "Игрок", "ru/daisteamchik/steam", "вечер", "роль", "cs 2"
             ));
         }
 
         User active = new User(
-                99L, "Активный", "steam", "вечер", "роль", "кс2"
+                99L, "Активный", "ru/daisteamchik/steam", "вечер", "роль", "кс2"
         );
         active.setActiveSearchUntil(Instant.now().plusSeconds(3600));
 
@@ -182,11 +181,11 @@ class SearchHandlerTest {
         UserRepository users = new UserRepository(directory.resolve("users.db"));
 
         users.saveUser(new User(
-                2L, "Друг", "steam", "вечер", "роль", "кс2"
+                2L, "Друг", "ru/daisteamchik/steam", "вечер", "роль", "кс2"
         ));
 
         users.saveUser(new User(
-                3L, "Другой", "steam", "вечер", "роль", "dota 2"
+                3L, "Другой", "ru/daisteamchik/steam", "вечер", "роль", "dota 2"
         ));
 
         SearchHandler search = createSearch(users, directory);
