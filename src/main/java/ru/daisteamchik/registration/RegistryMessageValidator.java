@@ -15,7 +15,7 @@ public class RegistryMessageValidator {
     private static final Pattern NAME_PATTERN =
             Pattern.compile("^[a-zA-Zа-яА-ЯёЁ0-9 _-]+$");
 
-    private static final Pattern STEAM_URL_PATTERN =
+    public static final Pattern STEAM_URL_PATTERN =
             Pattern.compile("^https?://(www\\.)?steamcommunity\\.com/(id/[a-zA-Z0-9_-]{2,32}|profiles/\\d{17})/?$");
 
     private static final Pattern PRIME_TIME_PATTERN =

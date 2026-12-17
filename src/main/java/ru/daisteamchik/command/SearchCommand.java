@@ -18,10 +18,12 @@ public class SearchCommand implements Command {
     public String getDescription() {
         return "Команда для поиска тиммейтов";
     }
-
     @Override
     public CommandResponse execute(long userId, String[] args) {
-        return new CommandResponse(handler.start(userId));
+        if (args.length == 0) {
+            return new CommandResponse(handler.start(userId));
+        }
+        String game = String.join(" ", args);
+        return new CommandResponse(handler.start(userId, game));
     }
-
 }

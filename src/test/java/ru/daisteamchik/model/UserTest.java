@@ -3,13 +3,11 @@ package ru.daisteamchik.model;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -49,7 +47,7 @@ class UserTest {
         User user = new User(
                 2L,
                 "Player",
-                "steam",
+                "ru/daisteamchik/steam",
                 "18:00",
                 "Support",
                 "Dota 2"
@@ -76,7 +74,7 @@ class UserTest {
         User user = new User(
                 3L,
                 "Player",
-                "steam",
+                "ru/daisteamchik/steam",
                 "19:00",
                 "Carry",
                 "Dota 2"
@@ -121,7 +119,7 @@ class UserTest {
         User user = new User(
                 6L,
                 "Player",
-                "steam",
+                "ru/daisteamchik/steam",
                 "19:00",
                 "Carry",
                 "Dota 2"
@@ -143,7 +141,7 @@ class UserTest {
         User user = new User(
                 7L,
                 "Player",
-                "steam",
+                "ru/daisteamchik/steam",
                 "19:00",
                 "Carry",
                 "Dota 2"
@@ -165,7 +163,7 @@ class UserTest {
         User user = new User(
                 8L,
                 "Player",
-                "steam",
+                "ru/daisteamchik/steam",
                 "19:00",
                 "Carry",
                 "Dota 2"
@@ -185,7 +183,7 @@ class UserTest {
         User user = new User(
                 9L,
                 "VeryLongPlayerNameThatShouldBeTruncated",
-                "steam",
+                "ru/daisteamchik/steam",
                 "19:00 - 23:00",
                 "VeryLongRoleNameThatShouldBeTruncated",
                 "Dota 2, CS2, PUBG, Valorant"
@@ -205,7 +203,7 @@ class UserTest {
         User user = new User(
                 10L,
                 "Player",
-                "steam",
+                "ru/daisteamchik/steam",
                 "19:00",
                 "Carry",
                 "Dota 2"

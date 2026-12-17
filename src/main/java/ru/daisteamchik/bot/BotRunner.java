@@ -1,5 +1,4 @@
 package ru.daisteamchik.bot;
-
 import org.telegram.telegrambots.bots.DefaultBotOptions;
 import org.telegram.telegrambots.meta.TelegramBotsApi;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
@@ -9,8 +8,8 @@ import ru.daisteamchik.handler.RegistrationHandler;
 import ru.daisteamchik.handler.SearchHandler;
 import ru.daisteamchik.service.MessageSender;
 import ru.daisteamchik.service.StateManager;
+import ru.daisteamchik.steam.SteamApiClientImpl;
 import java.util.StringJoiner;
-
 public class BotRunner {
     public static void start() {
         BotConfig config = new BotConfig();
@@ -20,6 +19,7 @@ public class BotRunner {
             RegistrationHandler registrationHandler = new RegistrationHandler(stateManager);
             CommandRegistry registry = new CommandRegistry();
             registry.register(new HelpCommand(registry));
+            registry.register(new SteamCommand(new SteamApiClientImpl()));
             registry.register(new AboutCommand());
             registry.register(new AuthorCommand());
             registry.register(new StartCommand());
@@ -43,7 +43,6 @@ public class BotRunner {
             }
         }
     }
-
     static String describeError(Throwable error, String botToken) {
         StringJoiner details = new StringJoiner(System.lineSeparator() + "  Причина: ");
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
